@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Кроссворд по инфекциям и микозам</title>
+<meta name="claude:search" content="Интерактивный кроссворд на русском языке из 21 слова по теме инфекционных болезней с диарейным синдромом (дизентерия, холера, сальмонеллёз, ботулизм) и грибковых заболеваний (актиномикоз, аспергиллёз, гистоплазмоз, криптококкоз, мукормикоз). Нажмите на клетку, вводите буквы, проверяйте ответы кнопками. Учебный кроссворд для студентов-медиков.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;600&family=Inter:wght@400;600&display=swap">
+<style>
+/* Layout: one column, crossword grid in its own scroller, clues in two columns beneath. Palette follows the lecture deck: deep teal ink, amber selection. */
+:root{
+  --bg:#F5F8F7; --fg:#1C3540; --muted:#55707A; --surface:#E3EEEB; --line:#9DB8BD;
+  --accent:#17756B; --accent-fg:#FFFFFF; --cell:#FBFDFC; --hl:#F6E4B8; --sel:#E9B44C; --sel-fg:#2A2210;
+  --ok:#17756B; --bad:#B5473A;
+  --font-display:'Rubik',system-ui,-apple-system,'Segoe UI',Arial,sans-serif;
+  --font-body:'Inter',system-ui,-apple-system,'Segoe UI',Arial,sans-serif;
+  --cs:34px;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#12303A; --fg:#E6F0EE; --muted:#9DB8BD; --surface:#1B4350; --line:#3C6270;
+    --accent:#E9B44C; --accent-fg:#2A2210; --cell:#173A46; --hl:#2D5560; --sel:#E9B44C; --sel-fg:#2A2210;
+    --ok:#6FD0C0; --bad:#FF8E7D; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#12303A; --fg:#E6F0EE; --muted:#9DB8BD; --surface:#1B4350; --line:#3C6270;
+  --accent:#E9B44C; --accent-fg:#2A2210; --cell:#173A46; --hl:#2D5560; --sel:#E9B44C; --sel-fg:#2A2210;
+  --ok:#6FD0C0; --bad:#FF8E7D; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:16px;line-height:1.5;margin:0;
+  padding-block:32px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto;display:flex;flex-direction:column;gap:24px;min-width:0}
+h1{font-family:var(--font-display);font-weight:600;font-size:clamp(28px,5vw,44px);line-height:1.1;margin:0;text-wrap:balance}
+.lead{color:var(--muted);margin:8px 0 0;max-width:62ch}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button{font:inherit;cursor:pointer}
+.btn{background:var(--accent);color:var(--accent-fg);border:0;border-radius:10px;padding:10px 16px;font-weight:600;min-height:44px}
+.btn.ghost{background:transparent;color:var(--fg);border:1px solid var(--line)}
+.btn:focus-visible,.clue:focus-visible{outline:3px solid var(--sel);outline-offset:2px}
+.status{font-weight:600;min-height:1.5em;margin:0}
+.gridbox{overflow:auto;max-width:100%;padding:4px;border-radius:14px;background:var(--surface);position:relative}
+#grid{display:grid;width:max-content;gap:0}
+.cell{width:var(--cs);height:var(--cs);border:1px solid var(--line);background:var(--cell);position:relative;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;user-select:none;-webkit-user-select:none}
+.cell.inword{background:var(--hl)}
+.cell.sel{background:var(--sel);color:var(--sel-fg)}
+.cell.wrong{box-shadow:inset 0 0 0 2px var(--bad)}
+.cell.wrong .ch{color:var(--bad)}
+.cell.shown .ch{color:var(--ok)}
+.cell.sel.shown .ch,.cell.sel.wrong .ch{color:var(--sel-fg)}
+.num{position:absolute;top:1px;left:3px;font-size:10px;line-height:1;color:var(--muted);font-weight:600}
+.cell.sel .num{color:var(--sel-fg)}
+.ch{font-family:var(--font-display);font-weight:500;font-size:20px;line-height:1}
+.kb{position:absolute;left:0;top:0;width:1px;height:1px;opacity:0;border:0;padding:0;font-size:16px;pointer-events:none}
+.clues{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:24px 40px}
+.clues h2{font-family:var(--font-display);font-weight:600;font-size:24px;margin:0 0 10px}
+.clues ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.clue{display:flex;gap:10px;width:100%;text-align:left;background:transparent;color:var(--fg);border:0;border-radius:8px;padding:6px 10px;min-width:0}
+.clue .n{font-weight:600;min-width:2ch;color:var(--accent);font-variant-numeric:tabular-nums}
+.clue.on{background:var(--hl)}
+.clue.done{color:var(--muted)}
+@media (max-width:600px){:root{--cs:30px}.ch{font-size:18px}}
+@media (prefers-reduced-motion:no-preference){.cell{transition:background .12s}}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Кроссворд по инфекциям и микозам</h1>
+    <p class="lead">Диарейные инфекции, ботулизм и грибковые заболевания, 21 слово. Нажмите на клетку и вводите буквы, повторное нажатие меняет направление.</p>
+  </header>
+  <div class="bar">
+    <button class="btn" id="check" type="button">Проверить</button>
+    <button class="btn ghost" id="word" type="button">Показать слово</button>
+    <button class="btn ghost" id="reveal" type="button">Все ответы</button>
+    <button class="btn ghost" id="clear" type="button">Очистить</button>
+  </div>
+  <p class="status" id="status" role="status" aria-live="polite"></p>
+  <div class="gridbox" id="box">
+    <div id="grid" aria-label="Сетка кроссворда" style="grid-template-columns: repeat(23,var(--cs)); grid-template-rows: repeat(19,var(--cs));"><div class="cell" data-k="7,10" style="grid-area: 8 / 11;"><span class="num">14</span><span class="ch"></span></div><div class="cell" data-k="7,11" style="grid-area: 8 / 12;"><span class="ch"></span></div><div class="cell" data-k="7,12" style="grid-area: 8 / 13;"><span class="ch"></span></div><div class="cell" data-k="7,13" style="grid-area: 8 / 14;"><span class="ch"></span></div><div class="cell" data-k="7,14" style="grid-area: 8 / 15;"><span class="ch"></span></div><div class="cell" data-k="7,15" style="grid-area: 8 / 16;"><span class="ch"></span></div><div class="cell" data-k="7,16" style="grid-area: 8 / 17;"><span class="ch"></span></div><div class="cell" data-k="7,17" style="grid-area: 8 / 18;"><span class="ch"></span></div><div class="cell" data-k="7,18" style="grid-area: 8 / 19;"><span class="ch"></span></div><div class="cell" data-k="7,19" style="grid-area: 8 / 20;"><span class="ch"></span></div><div class="cell" data-k="7,20" style="grid-area: 8 / 21;"><span class="num">15</span><span class="ch"></span></div><div class="cell" data-k="7,21" style="grid-area: 8 / 22;"><span class="ch"></span></div><div class="cell" data-k="7,22" style="grid-area: 8 / 23;"><span class="ch"></span></div><div class="cell" data-k="3,10" style="grid-area: 4 / 11;"><span class="num">7</span><span class="ch"></span></div><div class="cell" data-k="4,10" style="grid-area: 5 / 11;"><span class="ch"></span></div><div class="cell" data-k="5,10" style="grid-area: 6 / 11;"><span class="ch"></span></div><div class="cell" data-k="6,10" style="grid-area: 7 / 11;"><span class="ch"></span></div><div class="cell" data-k="8,10" style="grid-area: 9 / 11;"><span class="ch"></span></div><div class="cell" data-k="9,10" style="grid-area: 10 / 11;"><span class="ch"></span></div><div class="cell" data-k="10,10" style="grid-area: 11 / 11;"><span class="ch"></span></div><div class="cell" data-k="11,10" style="grid-area: 12 / 11;"><span class="ch"></span></div><div class="cell" data-k="12,10" style="grid-area: 13 / 11;"><span class="ch"></span></div><div class="cell" data-k="13,10" style="grid-area: 14 / 11;"><span class="ch"></span></div><div class="cell" data-k="14,10" style="grid-area: 15 / 11;"><span class="ch"></span></div><div class="cell" data-k="0,12" style="grid-area: 1 / 13;"><span class="num">2</span><span class="ch"></span></div><div class="cell" data-k="1,12" style="grid-area: 2 / 13;"><span class="ch"></span></div><div class="cell" data-k="2,12" style="grid-area: 3 / 13;"><span class="ch"></span></div><div class="cell" data-k="3,12" style="grid-area: 4 / 13;"><span class="ch"></span></div><div class="cell" data-k="4,12" style="grid-area: 5 / 13;"><span class="ch"></span></div><div class="cell" data-k="5,12" style="grid-area: 6 / 13;"><span class="ch"></span></div><div class="cell" data-k="6,12" style="grid-area: 7 / 13;"><span class="ch"></span></div><div class="cell" data-k="8,12" style="grid-area: 9 / 13;"><span class="ch"></span></div><div class="cell" data-k="9,12" style="grid-area: 10 / 13;"><span class="ch"></span></div><div class="cell" data-k="10,12" style="grid-area: 11 / 13;"><span class="ch"></span></div><div class="cell" data-k="11,12" style="grid-area: 12 / 13;"><span class="ch"></span></div><div class="cell" data-k="2,15" style="grid-area: 3 / 16;"><span class="num">5</span><span class="ch"></span></div><div class="cell" data-k="3,15" style="grid-area: 4 / 16;"><span class="ch"></span></div><div class="cell" data-k="4,15" style="grid-area: 5 / 16;"><span class="ch"></span></div><div class="cell" data-k="5,15" style="grid-area: 6 / 16;"><span class="ch"></span></div><div class="cell" data-k="6,15" style="grid-area: 7 / 16;"><span class="ch"></span></div><div class="cell" data-k="8,15" style="grid-area: 9 / 16;"><span class="ch"></span></div><div class="cell" data-k="9,15" style="grid-area: 10 / 16;"><span class="ch"></span></div><div class="cell" data-k="10,15" style="grid-area: 11 / 16;"><span class="ch"></span></div><div class="cell" data-k="11,15" style="grid-area: 12 / 16;"><span class="ch"></span></div><div class="cell" data-k="12,15" style="grid-area: 13 / 16;"><span class="ch"></span></div><div class="cell" data-k="0,17" style="grid-area: 1 / 18;"><span class="num">4</span><span class="ch"></span></div><div class="cell" data-k="1,17" style="grid-area: 2 / 18;"><span class="ch"></span></div><div class="cell" data-k="2,17" style="grid-area: 3 / 18;"><span class="ch"></span></div><div class="cell" data-k="3,17" style="grid-area: 4 / 18;"><span class="ch"></span></div><div class="cell" data-k="4,17" style="grid-area: 5 / 18;"><span class="ch"></span></div><div class="cell" data-k="5,17" style="grid-area: 6 / 18;"><span class="ch"></span></div><div class="cell" data-k="6,17" style="grid-area: 7 / 18;"><span class="ch"></span></div><div class="cell" data-k="8,17" style="grid-area: 9 / 18;"><span class="ch"></span></div><div class="cell" data-k="9,17" style="grid-area: 10 / 18;"><span class="ch"></span></div><div class="cell" data-k="10,17" style="grid-area: 11 / 18;"><span class="ch"></span></div><div class="cell" data-k="8,20" style="grid-area: 9 / 21;"><span class="ch"></span></div><div class="cell" data-k="9,20" style="grid-area: 10 / 21;"><span class="ch"></span></div><div class="cell" data-k="10,20" style="grid-area: 11 / 21;"><span class="ch"></span></div><div class="cell" data-k="11,20" style="grid-area: 12 / 21;"><span class="ch"></span></div><div class="cell" data-k="12,20" style="grid-area: 13 / 21;"><span class="ch"></span></div><div class="cell" data-k="13,20" style="grid-area: 14 / 21;"><span class="ch"></span></div><div class="cell" data-k="14,20" style="grid-area: 15 / 21;"><span class="ch"></span></div><div class="cell" data-k="15,20" style="grid-area: 16 / 21;"><span class="ch"></span></div><div class="cell" data-k="16,20" style="grid-area: 17 / 21;"><span class="ch"></span></div><div class="cell" data-k="17,20" style="grid-area: 18 / 21;"><span class="ch"></span></div><div class="cell" data-k="9,0" style="grid-area: 10 / 1;"><span class="num">16</span><span class="ch"></span></div><div class="cell" data-k="9,1" style="grid-area: 10 / 2;"><span class="ch"></span></div><div class="cell" data-k="9,2" style="grid-area: 10 / 3;"><span class="ch"></span></div><div class="cell" data-k="9,3" style="grid-area: 10 / 4;"><span class="ch"></span></div><div class="cell" data-k="9,4" style="grid-area: 10 / 5;"><span class="ch"></span></div><div class="cell" data-k="9,5" style="grid-area: 10 / 6;"><span class="ch"></span></div><div class="cell" data-k="9,6" style="grid-area: 10 / 7;"><span class="ch"></span></div><div class="cell" data-k="9,7" style="grid-area: 10 / 8;"><span class="ch"></span></div><div class="cell" data-k="9,8" style="grid-area: 10 / 9;"><span class="ch"></span></div><div class="cell" data-k="9,9" style="grid-area: 10 / 10;"><span class="ch"></span></div><div class="cell" data-k="4,22" style="grid-area: 5 / 23;"><span class="num">9</span><span class="ch"></span></div><div class="cell" data-k="5,22" style="grid-area: 6 / 23;"><span class="ch"></span></div><div class="cell" data-k="6,22" style="grid-area: 7 / 23;"><span class="ch"></span></div><div class="cell" data-k="8,22" style="grid-area: 9 / 23;"><span class="ch"></span></div><div class="cell" data-k="9,22" style="grid-area: 10 / 23;"><span class="ch"></span></div><div class="cell" data-k="10,22" style="grid-area: 11 / 23;"><span class="ch"></span></div><div class="cell" data-k="11,22" style="grid-area: 12 / 23;"><span class="ch"></span></div><div class="cell" data-k="12,22" style="grid-area: 13 / 23;"><span class="ch"></span></div><div class="cell" data-k="13,22" style="grid-area: 14 / 23;"><span class="ch"></span></div><div class="cell" data-k="14,22" style="grid-area: 15 / 23;"><span class="ch"></span></div><div class="cell" data-k="15,11" style="grid-area: 16 / 12;"><span class="num">20</span><span class="ch"></span></div><div class="cell" data-k="15,12" style="grid-area: 16 / 13;"><span class="ch"></span></div><div class="cell" data-k="15,13" style="grid-area: 16 / 14;"><span class="ch"></span></div><div class="cell" data-k="15,14" style="grid-area: 16 / 15;"><span class="ch"></span></div><div class="cell" data-k="15,15" style="grid-area: 16 / 16;"><span class="ch"></span></div><div class="cell" data-k="15,16" style="grid-area: 16 / 17;"><span class="ch"></span></div><div class="cell" data-k="15,17" style="grid-area: 16 / 18;"><span class="ch"></span></div><div class="cell" data-k="15,18" style="grid-area: 16 / 19;"><span class="ch"></span></div><div class="cell" data-k="15,19" style="grid-area: 16 / 20;"><span class="ch"></span></div><div class="cell" data-k="13,5" style="grid-area: 14 / 6;"><span class="num">17</span><span class="ch"></span></div><div class="cell" data-k="13,6" style="grid-area: 14 / 7;"><span class="ch"></span></div><div class="cell" data-k="13,7" style="grid-area: 14 / 8;"><span class="ch"></span></div><div class="cell" data-k="13,8" style="grid-area: 14 / 9;"><span class="ch"></span></div><div class="cell" data-k="13,9" style="grid-area: 14 / 10;"><span class="ch"></span></div><div class="cell" data-k="13,11" style="grid-area: 14 / 12;"><span class="ch"></span></div><div class="cell" data-k="13,12" style="grid-area: 14 / 13;"><span class="ch"></span></div><div class="cell" data-k="13,13" style="grid-area: 14 / 14;"><span class="ch"></span></div><div class="cell" data-k="13,14" style="grid-area: 14 / 15;"><span class="ch"></span></div><div class="cell" data-k="6,5" style="grid-area: 7 / 6;"><span class="num">12</span><span class="ch"></span></div><div class="cell" data-k="7,5" style="grid-area: 8 / 6;"><span class="ch"></span></div><div class="cell" data-k="8,5" style="grid-area: 9 / 6;"><span class="ch"></span></div><div class="cell" data-k="10,5" style="grid-area: 11 / 6;"><span class="ch"></span></div><div class="cell" data-k="11,5" style="grid-area: 12 / 6;"><span class="ch"></span></div><div class="cell" data-k="12,5" style="grid-area: 13 / 6;"><span class="ch"></span></div><div class="cell" data-k="14,5" style="grid-area: 15 / 6;"><span class="ch"></span></div><div class="cell" data-k="15,5" style="grid-area: 16 / 6;"><span class="ch"></span></div><div class="cell" data-k="17,11" style="grid-area: 18 / 12;"><span class="num">21</span><span class="ch"></span></div><div class="cell" data-k="17,12" style="grid-area: 18 / 13;"><span class="ch"></span></div><div class="cell" data-k="17,13" style="grid-area: 18 / 14;"><span class="ch"></span></div><div class="cell" data-k="17,14" style="grid-area: 18 / 15;"><span class="ch"></span></div><div class="cell" data-k="17,15" style="grid-area: 18 / 16;"><span class="ch"></span></div><div class="cell" data-k="17,16" style="grid-area: 18 / 17;"><span class="ch"></span></div><div class="cell" data-k="17,17" style="grid-area: 18 / 18;"><span class="ch"></span></div><div class="cell" data-k="17,18" style="grid-area: 18 / 19;"><span class="ch"></span></div><div class="cell" data-k="17,19" style="grid-area: 18 / 20;"><span class="ch"></span></div><div class="cell" data-k="0,4" style="grid-area: 1 / 5;"><span class="num">1</span><span class="ch"></span></div><div class="cell" data-k="0,5" style="grid-area: 1 / 6;"><span class="ch"></span></div><div class="cell" data-k="0,6" style="grid-area: 1 / 7;"><span class="ch"></span></div><div class="cell" data-k="0,7" style="grid-area: 1 / 8;"><span class="ch"></span></div><div class="cell" data-k="0,8" style="grid-area: 1 / 9;"><span class="ch"></span></div><div class="cell" data-k="0,9" style="grid-area: 1 / 10;"><span class="ch"></span></div><div class="cell" data-k="0,10" style="grid-area: 1 / 11;"><span class="ch"></span></div><div class="cell" data-k="0,11" style="grid-area: 1 / 12;"><span class="ch"></span></div><div class="cell" data-k="3,1" style="grid-area: 4 / 2;"><span class="num">6</span><span class="ch"></span></div><div class="cell" data-k="4,1" style="grid-area: 5 / 2;"><span class="ch"></span></div><div class="cell" data-k="5,1" style="grid-area: 6 / 2;"><span class="ch"></span></div><div class="cell" data-k="6,1" style="grid-area: 7 / 2;"><span class="ch"></span></div><div class="cell" data-k="7,1" style="grid-area: 8 / 2;"><span class="ch"></span></div><div class="cell" data-k="8,1" style="grid-area: 9 / 2;"><span class="ch"></span></div><div class="cell" data-k="10,1" style="grid-area: 11 / 2;"><span class="ch"></span></div><div class="cell" data-k="4,5" style="grid-area: 5 / 6;"><span class="num">8</span><span class="ch"></span></div><div class="cell" data-k="4,6" style="grid-area: 5 / 7;"><span class="ch"></span></div><div class="cell" data-k="4,7" style="grid-area: 5 / 8;"><span class="ch"></span></div><div class="cell" data-k="4,8" style="grid-area: 5 / 9;"><span class="ch"></span></div><div class="cell" data-k="4,9" style="grid-area: 5 / 10;"><span class="ch"></span></div><div class="cell" data-k="4,11" style="grid-area: 5 / 12;"><span class="ch"></span></div><div class="cell" data-k="5,14" style="grid-area: 6 / 15;"><span class="num">11</span><span class="ch"></span></div><div class="cell" data-k="5,16" style="grid-area: 6 / 17;"><span class="ch"></span></div><div class="cell" data-k="5,18" style="grid-area: 6 / 19;"><span class="ch"></span></div><div class="cell" data-k="5,19" style="grid-area: 6 / 20;"><span class="ch"></span></div><div class="cell" data-k="5,20" style="grid-area: 6 / 21;"><span class="ch"></span></div><div class="cell" data-k="0,16" style="grid-area: 1 / 17;"><span class="num">3</span><span class="ch"></span></div><div class="cell" data-k="0,18" style="grid-area: 1 / 19;"><span class="ch"></span></div><div class="cell" data-k="0,19" style="grid-area: 1 / 20;"><span class="ch"></span></div><div class="cell" data-k="0,20" style="grid-area: 1 / 21;"><span class="ch"></span></div><div class="cell" data-k="0,21" style="grid-area: 1 / 22;"><span class="ch"></span></div><div class="cell" data-k="0,22" style="grid-area: 1 / 23;"><span class="ch"></span></div><div class="cell" data-k="15,1" style="grid-area: 16 / 2;"><span class="num">19</span><span class="ch"></span></div><div class="cell" data-k="15,2" style="grid-area: 16 / 3;"><span class="ch"></span></div><div class="cell" data-k="15,3" style="grid-area: 16 / 4;"><span class="ch"></span></div><div class="cell" data-k="15,4" style="grid-area: 16 / 5;"><span class="ch"></span></div><div class="cell" data-k="15,6" style="grid-area: 16 / 7;"><span class="ch"></span></div><div class="cell" data-k="15,7" style="grid-area: 16 / 8;"><span class="ch"></span></div><div class="cell" data-k="13,18" style="grid-area: 14 / 19;"><span class="num">18</span><span class="ch"></span></div><div class="cell" data-k="14,18" style="grid-area: 15 / 19;"><span class="ch"></span></div><div class="cell" data-k="16,18" style="grid-area: 17 / 19;"><span class="ch"></span></div><div class="cell" data-k="18,18" style="grid-area: 19 / 19;"><span class="ch"></span></div><div class="cell" data-k="5,3" style="grid-area: 6 / 4;"><span class="num">10</span><span class="ch"></span></div><div class="cell" data-k="6,3" style="grid-area: 7 / 4;"><span class="ch"></span></div><div class="cell" data-k="7,3" style="grid-area: 8 / 4;"><span class="ch"></span></div><div class="cell" data-k="8,3" style="grid-area: 9 / 4;"><span class="ch"></span></div><div class="cell" data-k="10,3" style="grid-area: 11 / 4;"><span class="ch"></span></div><div class="cell" data-k="6,8" style="grid-area: 7 / 9;"><span class="num">13</span><span class="ch"></span></div><div class="cell" data-k="7,8" style="grid-area: 8 / 9;"><span class="ch"></span></div><div class="cell" data-k="8,8" style="grid-area: 9 / 9;"><span class="ch"></span></div><div class="cell" data-k="10,8" style="grid-area: 11 / 9;"><span class="ch"></span></div></div>
+    <input class="kb" id="kb" type="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" lang="ru" aria-label="Ввод букв">
+  </div>
+  <div class="clues">
+    <section><h2>По горизонтали</h2><ul id="cA"><li><button type="button" class="clue" data-i="12"><span class="n">1.</span><span class="t">Частая причина диареи у детей до 5 лет (9)</span></button></li><li><button type="button" class="clue" data-i="16"><span class="n">3.</span><span class="t">Её выявляют тушью при микроскопии криптококка (7)</span></button></li><li><button type="button" class="clue" data-i="14"><span class="n">8.</span><span class="t">Интоксикация от домашних консервов с двоением в глазах и параличами (8)</span></button></li><li><button type="button" class="clue" data-i="15"><span class="n">11.</span><span class="t">Возбудитель дизентерии (7)</span></button></li><li><button type="button" class="clue" data-i="0"><span class="n">14.</span><span class="t">Главная опасность диарейных инфекций: потеря воды и солей (13)</span></button></li><li><button type="button" class="clue" data-i="6"><span class="n">16.</span><span class="t">Препарат выбора при инвазивном аспергиллёзе (11)</span></button></li><li><button type="button" class="clue" data-i="9"><span class="n">17.</span><span class="t">Гриб с полисахаридной капсулой, при ВИЧ поражает ЦНС (10)</span></button></li><li><button type="button" class="clue" data-i="17"><span class="n">19.</span><span class="t">Болезненные ложные позывы к дефекации при дизентерии (7)</span></button></li><li><button type="button" class="clue" data-i="8"><span class="n">20.</span><span class="t">Антибиотик выбора при актиномикозе (10)</span></button></li><li><button type="button" class="clue" data-i="11"><span class="n">21.</span><span class="t">Инфекция со слизью и кровью в стуле и ложными позывами (10)</span></button></li></ul></section>
+    <section><h2>По вертикали</h2><ul id="cD"><li><button type="button" class="clue" data-i="2"><span class="n">2.</span><span class="t">Кишечная инфекция после сырых яиц и недожаренной курицы (12)</span></button></li><li><button type="button" class="clue" data-i="4"><span class="n">4.</span><span class="t">Противогрибковый препарат при криптококкозе и мукормикозе (___ B) (11)</span></button></li><li><button type="button" class="clue" data-i="3"><span class="n">5.</span><span class="t">Хроническое поражение челюстно-лицевой области, в гное жёлтые зёрна (11)</span></button></li><li><button type="button" class="clue" data-i="13"><span class="n">6.</span><span class="t">Порошок для пероральной регидратации (8)</span></button></li><li><button type="button" class="clue" data-i="1"><span class="n">7.</span><span class="t">Микоз, возбудитель которого живёт в почве с помётом птиц и летучих мышей (12)</span></button></li><li><button type="button" class="clue" data-i="7"><span class="n">9.</span><span class="t">Микоз, который вызывает плесневый гриб Aspergillus (11)</span></button></li><li><button type="button" class="clue" data-i="19"><span class="n">10.</span><span class="t">Яд микроба: ботулинический или холерный (6)</span></button></li><li><button type="button" class="clue" data-i="10"><span class="n">12.</span><span class="t">Микоз с чёрным некрозом нёба при диабетическом кетоацидозе (10)</span></button></li><li><button type="button" class="clue" data-i="20"><span class="n">13.</span><span class="t">Жёлтые зёрна в гное при актиномикозе (5)</span></button></li><li><button type="button" class="clue" data-i="5"><span class="n">15.</span><span class="t">Низкий уровень нейтрофилов, главный фактор риска аспергиллёза (11)</span></button></li><li><button type="button" class="clue" data-i="18"><span class="n">18.</span><span class="t">Особо опасная инфекция, стул «рисовый отвар» (6)</span></button></li></ul></section>
+  </div>
+</div>
+
+<script>
+const D = {"H": 19, "W": 23, "words": [{"a": "ОБЕЗВОЖИВАНИЕ", "r": 7, "c": 10, "d": "A", "q": "Главная опасность диарейных инфекций: потеря воды и солей"}, {"a": "ГИСТОПЛАЗМОЗ", "r": 3, "c": 10, "d": "D", "q": "Микоз, возбудитель которого живёт в почве с помётом птиц и летучих мышей"}, {"a": "САЛЬМОНЕЛЛЕЗ", "r": 0, "c": 12, "d": "D", "q": "Кишечная инфекция после сырых яиц и недожаренной курицы"}, {"a": "АКТИНОМИКОЗ", "r": 2, "c": 15, "d": "D", "q": "Хроническое поражение челюстно-лицевой области, в гное жёлтые зёрна"}, {"a": "АМФОТЕРИЦИН", "r": 0, "c": 17, "d": "D", "q": "Противогрибковый препарат при криптококкозе и мукормикозе (___ B)"}, {"a": "НЕЙТРОПЕНИЯ", "r": 7, "c": 20, "d": "D", "q": "Низкий уровень нейтрофилов, главный фактор риска аспергиллёза"}, {"a": "ВОРИКОНАЗОЛ", "r": 9, "c": 0, "d": "A", "q": "Препарат выбора при инвазивном аспергиллёзе"}, {"a": "АСПЕРГИЛЛЕЗ", "r": 4, "c": 22, "d": "D", "q": "Микоз, который вызывает плесневый гриб Aspergillus"}, {"a": "ПЕНИЦИЛЛИН", "r": 15, "c": 11, "d": "A", "q": "Антибиотик выбора при актиномикозе"}, {"a": "КРИПТОКОКК", "r": 13, "c": 5, "d": "A", "q": "Гриб с полисахаридной капсулой, при ВИЧ поражает ЦНС"}, {"a": "МУКОРМИКОЗ", "r": 6, "c": 5, "d": "D", "q": "Микоз с чёрным некрозом нёба при диабетическом кетоацидозе"}, {"a": "ДИЗЕНТЕРИЯ", "r": 17, "c": 11, "d": "A", "q": "Инфекция со слизью и кровью в стуле и ложными позывами"}, {"a": "РОТАВИРУС", "r": 0, "c": 4, "d": "A", "q": "Частая причина диареи у детей до 5 лет"}, {"a": "РЕГИДРОН", "r": 3, "c": 1, "d": "D", "q": "Порошок для пероральной регидратации"}, {"a": "БОТУЛИЗМ", "r": 4, "c": 5, "d": "A", "q": "Интоксикация от домашних консервов с двоением в глазах и параличами"}, {"a": "ШИГЕЛЛА", "r": 5, "c": 14, "d": "A", "q": "Возбудитель дизентерии"}, {"a": "КАПСУЛА", "r": 0, "c": 16, "d": "A", "q": "Её выявляют тушью при микроскопии криптококка"}, {"a": "ТЕНЕЗМЫ", "r": 15, "c": 1, "d": "A", "q": "Болезненные ложные позывы к дефекации при дизентерии"}, {"a": "ХОЛЕРА", "r": 13, "c": 18, "d": "D", "q": "Особо опасная инфекция, стул «рисовый отвар»"}, {"a": "ТОКСИН", "r": 5, "c": 3, "d": "D", "q": "Яд микроба: ботулинический или холерный"}, {"a": "ДРУЗЫ", "r": 6, "c": 8, "d": "D", "q": "Жёлтые зёрна в гное при актиномикозе"}]};
+const words = D.words.map((w,i)=>({...w,i,len:w.a.length}));
+const cellMap = new Map();
+words.forEach(w=>{
+  for(let k=0;k<w.len;k++){
+    const r=w.r+(w.d==='D'?k:0), c=w.c+(w.d==='A'?k:0), key=r+','+c;
+    let e=cellMap.get(key);
+    if(!e){e={r,c,key,ans:w.a[k],w:{}};cellMap.set(key,e);}
+    e.w[w.d]=w.i;
+  }
+});
+let n=0;
+for(let r=0;r<D.H;r++)for(let c=0;c<D.W;c++){
+  const ws=words.filter(w=>w.r===r&&w.c===c);
+  if(ws.length){n++;ws.forEach(w=>w.num=n);}
+}
+const grid=document.getElementById('grid'), kb=document.getElementById('kb'), statusEl=document.getElementById('status');
+grid.innerHTML='';
+grid.style.gridTemplateColumns='repeat('+D.W+',var(--cs))';
+grid.style.gridTemplateRows='repeat('+D.H+',var(--cs))';
+const els=new Map();
+cellMap.forEach(e=>{
+  const d=document.createElement('div');
+  d.className='cell'; d.style.gridRow=(e.r+1); d.style.gridColumn=(e.c+1); d.dataset.k=e.key;
+  const first=words.find(w=>w.r===e.r&&w.c===e.c);
+  if(first){const s=document.createElement('span');s.className='num';s.textContent=first.num;d.appendChild(s);}
+  const ch=document.createElement('span');ch.className='ch';d.appendChild(ch);
+  d.addEventListener('click',()=>select(e.key,true));
+  grid.appendChild(d); els.set(e.key,d);
+});
+let sel=null, dir='A';
+const val=new Map(), wrong=new Set(), shown=new Set();
+
+function wordOf(key,d){const e=cellMap.get(key);return e&&e.w[d]!==undefined?words[e.w[d]]:null}
+function cellsOf(w){const a=[];for(let k=0;k<w.len;k++)a.push((w.r+(w.d==='D'?k:0))+','+(w.c+(w.d==='A'?k:0)));return a}
+function select(key,toggle){
+  const e=cellMap.get(key);
+  if(sel===key&&toggle&&e.w.A!==undefined&&e.w.D!==undefined) dir=dir==='A'?'D':'A';
+  else if(e.w[dir]===undefined) dir=dir==='A'?'D':'A';
+  sel=key; render(); kb.focus({preventScroll:true});
+  els.get(key).scrollIntoView({block:'nearest',inline:'nearest'});
+}
+function render(){
+  const cur=sel?wordOf(sel,dir):null, inw=new Set(cur?cellsOf(cur):[]);
+  els.forEach((d,key)=>{
+    d.classList.toggle('sel',key===sel);
+    d.classList.toggle('inword',inw.has(key)&&key!==sel);
+    d.classList.toggle('wrong',wrong.has(key));
+    d.classList.toggle('shown',shown.has(key));
+    d.querySelector('.ch').textContent=val.get(key)||'';
+  });
+  document.querySelectorAll('.clue').forEach(b=>{
+    const w=words[+b.dataset.i];
+    b.classList.toggle('on',!!cur&&cur.i===w.i);
+    b.classList.toggle('done',cellsOf(w).every(k=>val.get(k)===cellMap.get(k).ans));
+  });
+}
+function move(step){
+  const w=wordOf(sel,dir); if(!w) return;
+  const cs=cellsOf(w), i=cs.indexOf(sel)+step;
+  if(i>=0&&i<cs.length) sel=cs[i];
+}
+function filled(){return val.size}
+function summary(){
+  let bad=0; val.forEach((v,k)=>{if(v!==cellMap.get(k).ans)bad++});
+  if(val.size===cellMap.size&&bad===0) return 'Кроссворд решён!';
+  return 'Заполнено '+val.size+' из '+cellMap.size+' клеток';
+}
+kb.addEventListener('input',()=>{
+  const v=kb.value; kb.value='';
+  const ch=[...v].pop(); if(!ch||!sel) return;
+  const L=ch.toUpperCase().replace('Ё','Е'); if(!/^[А-Я]$/.test(L)) return;
+  val.set(sel,L); wrong.delete(sel); shown.delete(sel);
+  move(1); statusEl.textContent=summary(); render();
+  els.get(sel).scrollIntoView({block:'nearest',inline:'nearest'});
+});
+kb.addEventListener('keydown',ev=>{
+  if(!sel) return;
+  if(ev.key==='Backspace'){
+    ev.preventDefault();
+    if(val.has(sel)){val.delete(sel);wrong.delete(sel);shown.delete(sel);}
+    else{move(-1);val.delete(sel);wrong.delete(sel);shown.delete(sel);}
+    statusEl.textContent=summary(); render(); return;
+  }
+  if(ev.key==='Enter'){ev.preventDefault();select(sel,true);return;}
+  const dr={ArrowUp:[-1,0,'D'],ArrowDown:[1,0,'D'],ArrowLeft:[0,-1,'A'],ArrowRight:[0,1,'A']}[ev.key];
+  if(dr){
+    ev.preventDefault();
+    const e=cellMap.get(sel), nk=(e.r+dr[0])+','+(e.c+dr[1]);
+    if(cellMap.has(nk)){const ne=cellMap.get(nk);dir=ne.w[dr[2]]!==undefined?dr[2]:dir;sel=nk;render();els.get(nk).scrollIntoView({block:'nearest',inline:'nearest'});}
+  }
+});
+function buildClues(){
+  ['A','D'].forEach(d=>{
+    const ul=document.getElementById('c'+d); ul.innerHTML='';
+    words.filter(w=>w.d===d).sort((a,b)=>a.num-b.num).forEach(w=>{
+      const li=document.createElement('li'), b=document.createElement('button');
+      b.type='button'; b.className='clue'; b.dataset.i=w.i;
+      b.innerHTML='<span class="n"></span><span class="t"></span>';
+      b.querySelector('.n').textContent=w.num+'.';
+      b.querySelector('.t').textContent=w.q+' ('+w.len+')';
+      b.addEventListener('click',()=>{dir=w.d;select(cellsOf(w)[0],false);});
+      li.appendChild(b); ul.appendChild(li);
+    });
+  });
+}
+buildClues();
+document.getElementById('check').addEventListener('click',()=>{
+  wrong.clear(); let bad=0;
+  val.forEach((v,k)=>{if(v!==cellMap.get(k).ans){wrong.add(k);bad++;}});
+  statusEl.textContent=bad? 'Неверных букв: '+bad+'. Они отмечены красным.' : (val.size?summary():'Пока нет ни одной буквы.');
+  render();
+});
+document.getElementById('word').addEventListener('click',()=>{
+  const w=sel?wordOf(sel,dir):null; if(!w){statusEl.textContent='Сначала выберите клетку.';return;}
+  cellsOf(w).forEach(k=>{val.set(k,cellMap.get(k).ans);shown.add(k);wrong.delete(k);});
+  statusEl.textContent=summary(); render();
+});
+document.getElementById('reveal').addEventListener('click',()=>{
+  cellMap.forEach((e,k)=>{if(val.get(k)!==e.ans){val.set(k,e.ans);shown.add(k);}});
+  wrong.clear(); statusEl.textContent='Показаны все ответы.'; render();
+});
+document.getElementById('clear').addEventListener('click',()=>{
+  val.clear();wrong.clear();shown.clear();statusEl.textContent='';render();
+});
+const first=words.find(w=>w.num===1&&w.d==='A')||words[0];
+dir=first.d; sel=cellsOf(first)[0]; statusEl.textContent='Заполнено 0 из '+cellMap.size+' клеток'; render();
+</script>
+</body></html>
